@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Таймер Luxe 16:9</title>
+  <style>
+    :root{
+      color-scheme: dark;
+      --gold: #d4af37;
+      --silver: #c0c0c0;
+      --dark-bg: #0a0800;
+    }
+    *{
+      box-sizing:border-box;
+      margin:0;
+      padding:0;
+    }
+    body{
+      font-family:'Segoe UI', system-ui, sans-serif;
+      background:linear-gradient(135deg, #0c0a03 0%, #1a1508 100%);
+      color:#f5e6c8;
+      padding:12px;
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+    .container{
+      max-width:1200px;
+      margin:0 auto;
+    }
+    .header{
+      text-align:center;
+      margin-bottom:15px;
+      padding-bottom:10px;
+      border-bottom:1px solid rgba(212, 175, 55, 0.3);
+    }
+    h1{
+      font-size:1.8rem;
+      color:#f5e6c8;
+      text-shadow:0 2px 10px rgba(212, 175, 55, 0.4);
+      margin-bottom:5px;
+    }
+    .subtitle{
+      font-size:0.85rem;
+      color:#b8a87c;
+      max-width:900px;
+      margin:0 auto;
+      line-height:1.4;
+    }
+
+    /* Компактная сетка 16:9 */
+    .editor-grid{
+      display:grid;
+      grid-template-columns:320px 1fr 320px;
+      gap:15px;
+      margin-bottom:15px;
+      align-items:start;
+    }
+
+    @media (max-width: 1100px) {
+      .editor-grid{
+        grid-template-columns:1fr 1fr;
+      }
+      .output-wrap{
+        grid-column:1/-1;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .editor-grid{
+        grid-template-columns:1fr;
+      }
+    }
+
+    /* Панели */
+    .panel{
+      background:rgba(15, 12, 4, 0.7);
+      border-radius:12px;
+      padding:15px;
+      border:1px solid rgba(212, 175, 55, 0.2);
+      box-shadow:0 4px 20px rgba(0,0,0,0.4);
+      height:fit-content;
+    }
+    .panel-title{
+      font-size:0.95rem;
+      color:#f5e6c8;
+      margin-bottom:12px;
+      padding-bottom:6px;
+      border-bottom:1px solid rgba(212, 175, 55, 0.2);
+      font-weight:600;
+    }
+
+    /* Управление */
+    .control-group{
+      margin-bottom:12px;
+    }
+    .control-group label{
+      display:block;
+      font-size:0.8rem;
+      color:#b8a87c;
+      margin-bottom:4px;
+      font-weight:500;
+    }
+    .control-row{
+      display:flex;
+      gap:10px;
+      margin-bottom:8px;
+    }
+    .control-row .control-group{
+      flex:1;
+      margin-bottom:0;
+    }
+    input[type="number"],
+    input[type="text"],
+    input[type="url"],
+    select{
+      width:100%;
+      padding:8px 10px;
+      border-radius:8px;
+      border:1px solid rgba(212, 175, 55, 0.3);
+      background:rgba(10, 8, 0, 0.8);
+      color:#f5e6c8;
+      font-size:0.85rem;
+      outline:none;
+      transition:all 0.2s;
+    }
+    input:focus, select:focus{
+      border-color:var(--gold);
+      box-shadow:0 0 0 2px rgba(212, 175, 55, 0.2);
+    }
+    input[type="color"]{
+      width:100%;
+      height:32px;
+      border-radius:8px;
+      border:1px solid rgba(212, 175, 55, 0.3);
+      background:rgba(10, 8, 0, 0.8);
+      cursor:pointer;
+    }
+    input[type="range"]{
+      width:100%;
+      height:4px;
+      background:rgba(212, 175, 55, 0.2);
+      border-radius:2px;
+      -webkit-appearance:none;
+      margin-top:4px;
+    }
+    input[type="range"]::-webkit-slider-thumb{
+      -webkit-appearance:none;
+      width:16px;
+      height:16px;
+      background:var(--gold);
+      border-radius:50%;
+      cursor:pointer;
+      box-shadow:0 0 8px rgba(212, 175, 55, 0.5);
+    }
+    .range-value{
+      font-size:0.8rem;
+      color:var(--gold);
+      font-weight:600;
+    }
+    .checkbox-row{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      font-size:0.85rem;
+      margin:8px 0;
+    }
+    .checkbox-row input{
+      width:16px;
+      height:16px;
+      accent-color:var(--gold);
+    }
+
+    /* Металл табы */
+    .metal-tabs{
+      display:flex;
+      gap:6px;
+      margin-bottom:15px;
+      background:rgba(10, 8, 0, 0.5);
+      border-radius:8px;
+      padding:4px;
+    }
+    .metal-tab{
+      flex:1;
+      padding:8px 6px;
+      text-align:center;
+      border-radius:6px;
+      color:#b8a87c;
+      cursor:pointer;
+      font-size:0.8rem;
+      font-weight:500;
+      transition:all 0.2s;
+    }
+    .metal-tab.active{
+      background:rgba(212, 175, 55, 0.15);
+      color:#f5e6c8;
+      box-shadow:0 0 10px rgba(212, 175, 55, 0.2);
+    }
+    .metal-tab:hover{
+      background:rgba(212, 175, 55, 0.1);
+    }
+
+    /* Кнопка */
+    .generate-btn{
+      width:100%;
+      padding:12px;
+      border-radius:10px;
+      border:none;
+      background:linear-gradient(135deg, #d4af37, #f7ef8a);
+      color:#1a1508;
+      font-weight:600;
+      font-size:0.9rem;
+      cursor:pointer;
+      margin-top:10px;
+      transition:all 0.3s;
+    }
+    .generate-btn:hover{
+      transform:translateY(-2px);
+      box-shadow:0 6px 20px rgba(212, 175, 55, 0.4);
+    }
+
+    /* Превию */
+    .preview-area{
+      background:rgba(10, 8, 0, 0.5);
+      border-radius:12px;
+      padding:15px;
+      display:flex;
+      flex-direction:column;
+      height:100%;
+    }
+    .preview-box{
+      flex:1;
+      background:linear-gradient(145deg, #0f0c04, #1a1508);
+      border-radius:10px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+      overflow:hidden;
+      border:1px solid rgba(212, 175, 55, 0.2);
+      min-height:280px;
+    }
+
+    /* Таймер превью */
+    .timer-preview-root{
+      width:100%;
+      height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .timer-preview-outer{
+      position:relative;
+      width:80%;
+      height:80%;
+      background-size:contain;
+      background-repeat:no-repeat;
+      background-position:center;
+      overflow:visible;
+    }
+    .timer-preview-core{
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%);
+      width:70%;
+      aspect-ratio:1/1;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:visible;
+    }
+    .timer-preview-ring-wrap{
+      position:absolute;
+      inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:visible;
+    }
+    .timer-preview-ring-wrap svg{
+      width:100%;
+      height:100%;
+      overflow:visible;
+    }
+    .timer-ring-bg{
+      fill:none;
+      stroke:#2a2515;
+      opacity:0.9;
+    }
+    .timer-ring-fg{
+      fill:none;
+      stroke:url(#goldGradient);
+      stroke-linecap:round;
+      transform-origin:50% 50%;
+      transform:rotate(-90deg);
+    }
+    .timer-preview-time{
+      position:relative;
+      font-family:'Cinzel', serif;
+      font-size:2.5em;
+      color:#f5e6c8;
+      text-shadow:0 0 15px rgba(212, 175, 55, 0.4);
+      user-select:none;
+      z-index:2;
+      font-weight:700;
+    }
+
+    /* Выходной код */
+    .output-wrap{
+      background:rgba(15, 12, 4, 0.7);
+      border-radius:12px;
+      padding:15px;
+      border:1px solid rgba(212, 175, 55, 0.2);
+    }
+    textarea{
+      width:100%;
+      min-height:280px;
+      padding:12px;
+      border-radius:10px;
+      border:1px solid rgba(212, 175, 55, 0.3);
+      background:rgba(10, 8, 0, 0.8);
+      color:#f5e6c8;
+      font-family:'Consolas', monospace;
+      font-size:0.75rem;
+      line-height:1.4;
+      resize:vertical;
+      outline:none;
+      margin-bottom:10px;
+    }
+    textarea:focus{
+      border-color:var(--gold);
+      box-shadow:0 0 0 2px rgba(212, 175, 55, 0.2);
+    }
+
+    /* Подсказки */
+    .hint{
+      font-size:0.75rem;
+      color:#a09060;
+      margin-top:8px;
+      line-height:1.3;
+    }
+
+    /* Футер */
+    .footer{
+      text-align:center;
+      font-size:0.8rem;
+      color:#b8a87c;
+      margin-top:15px;
+      padding-top:10px;
+      border-top:1px solid rgba(212, 175, 55, 0.2);
+    }
+
+    /* Градиенты */
+    svg.defs-only{
+      position:absolute;
+      width:0;
+      height:0;
+    }
+
+    /* Компактные разделители */
+    .divider{
+      height:1px;
+      background:linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.3), transparent);
+      margin:12px 0;
+    }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+  <link id="preview-font-link" rel="stylesheet" />
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Таймер Luxe</h1>
+      <p class="subtitle">Настройте золотой или серебряный таймер для Genially. Все элементы помещаются на слайде 16:9</p>
+    </div>
+
+    <div class="editor-grid">
+      <!-- Левая панель: настройки -->
+      <div class="panel controls-panel">
+        <div class="panel-title">Настройки</div>
+        
+        <div class="metal-tabs">
+          <div class="metal-tab active" data-metal="gold">Золото</div>
+          <div class="metal-tab" data-metal="silver">Серебро</div>
+          <div class="metal-tab" data-metal="custom">Свой</div>
+        </div>
+
+        <div class="control-group">
+          <label for="totalSeconds">Время (секунды)</label>
+          <input type="number" id="totalSeconds" min="1" value="60">
+        </div>
+
+        <div class="control-row">
+          <div class="control-group">
+            <label for="fontSize">Размер цифр</label>
+            <input type="number" id="fontSize" step="0.1" min="1" max="5" value="2.5">
+          </div>
+          <div class="control-group">
+            <label for="ringWidth">Толщина кольца</label>
+            <input type="range" id="ringWidth" min="3" max="10" step="0.5" value="6">
+            <div class="range-value" id="ringWidthValue">6</div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="bgUrl">Фон (URL, опционально)</label>
+          <input type="url" id="bgUrl" placeholder="https://example.com/image.jpg">
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="control-row">
+          <div class="control-group">
+            <label for="offsetX">Смещение X</label>
+            <input type="range" id="offsetX" min="-100" max="100" value="0">
+            <div class="range-value" id="offsetXValue">0px</div>
+          </div>
+          <div class="control-group">
+            <label for="offsetY">Смещение Y</label>
+            <input type="range" id="offsetY" min="-100" max="100" value="0">
+            <div class="range-value" id="offsetYValue">0px</div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="fontName">Шрифт</label>
+          <input type="text" id="fontName" value="Cinzel" placeholder="Имя шрифта Google Fonts">
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="control-row">
+          <div class="control-group">
+            <label for="metalColor">Цвет металла</label>
+            <input type="color" id="metalColor" value="#d4af37">
+          </div>
+          <div class="control-group">
+            <label for="digitColor">Цвет цифр</label>
+            <input type="color" id="digitColor" value="#f5e6c8">
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="control-group">
+            <label for="trackColor">Фон кольца</label>
+            <input type="color" id="trackColor" value="#2a2515">
+          </div>
+        </div>
+
+        <div class="checkbox-row">
+          <input type="checkbox" id="ringEnabled" checked>
+          <label for="ringEnabled">Показать кольцо прогресса</label>
+        </div>
+
+        <div class="checkbox-row">
+          <input type="checkbox" id="glowEnabled" checked>
+          <label for="glowEnabled">Включить свечение</label>
+        </div>
+
+        <button class="generate-btn" id="generateBtn">Сгенерировать код</button>
+        <p class="hint">Настройте параметры и скопируйте готовый код справа</p>
+      </div>
+
+      <!-- Центральная панель: превью -->
+      <div class="preview-area">
+        <div class="panel-title">Предпросмотр</div>
+        <div class="preview-box">
+          <svg class="defs-only">
+            <defs>
+              <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#d4af37" />
+                <stop offset="50%" stop-color="#f7ef8a" />
+                <stop offset="100%" stop-color="#d4af37" />
+              </linearGradient>
+              <linearGradient id="silverGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#c0c0c0" />
+                <stop offset="50%" stop-color="#ffffff" />
+                <stop offset="100%" stop-color="#c0c0c0" />
+              </linearGradient>
+            </defs>
+          </svg>
+          
+          <div class="timer-preview-root">
+            <div class="timer-preview-outer" id="preview-outer">
+              <div class="timer-preview-core" id="preview-core">
+                <div class="timer-preview-ring-wrap" id="preview-ring-wrap">
+                  <svg viewBox="0 0 100 100">
+                    <circle id="preview-ring-bg" class="timer-ring-bg" cx="50" cy="50" r="40"></circle>
+                    <circle id="preview-ring-fg" class="timer-ring-fg" cx="50" cy="50" r="40"></circle>
+                  </svg>
+                </div>
+                <div class="timer-preview-time" id="preview-time">1:00</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="hint">Таймер автоматически центрируется. Используйте смещение для точной настройки позиции</p>
+      </div>
+
+      <!-- Правая панель: код -->
+      <div class="output-wrap">
+        <div class="panel-title">HTML-код для Genially</div>
+        <textarea id="output" spellcheck="false" placeholder="Код появится здесь..."></textarea>
+        <p class="hint">Скопируйте весь код и вставьте в iframe Genially. Таймер адаптивен и прозрачен</p>
+      </div>
+    </div>
+
+    <div class="footer">
+      Luxe Timer Generator • Оптимизировано для слайдов 16:9
+    </div>
+  </div>
+
+  <script>
+    // ===== ЭЛЕМЕНТЫ УПРАВЛЕНИЯ =====
+    const elements = {
+      bgUrl: document.getElementById('bgUrl'),
+      totalSeconds: document.getElementById('totalSeconds'),
+      fontName: document.getElementById('fontName'),
+      fontSize: document.getElementById('fontSize'),
+      offsetX: document.getElementById('offsetX'),
+      offsetY: document.getElementById('offsetY'),
+      offsetXValue: document.getElementById('offsetXValue'),
+      offsetYValue: document.getElementById('offsetYValue'),
+      ringEnabled: document.getElementById('ringEnabled'),
+      ringWidth: document.getElementById('ringWidth'),
+      ringWidthValue: document.getElementById('ringWidthValue'),
+      metalColor: document.getElementById('metalColor'),
+      trackColor: document.getElementById('trackColor'),
+      digitColor: document.getElementById('digitColor'),
+      glowEnabled: document.getElementById('glowEnabled'),
+      previewOuter: document.getElementById('preview-outer'),
+      previewCore: document.getElementById('preview-core'),
+      previewRingWrap: document.getElementById('preview-ring-wrap'),
+      previewRingBg: document.getElementById('preview-ring-bg'),
+      previewRingFg: document.getElementById('preview-ring-fg'),
+      previewTime: document.getElementById('preview-time'),
+      fontLink: document.getElementById('preview-font-link'),
+      output: document.getElementById('output'),
+      metalTabs: document.querySelectorAll('.metal-tab'),
+      generateBtn: document.getElementById('generateBtn')
+    };
+
+    let previewTotalSeconds = 60;
+    let previewRemaining = 60;
+    let previewTimerId = null;
+    const previewRadius = 40;
+    const previewCircumference = 2 * Math.PI * previewRadius;
+
+    // ===== ФУНКЦИИ =====
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function updateFontLink(fontName) {
+      const f = (fontName || 'Cinzel').trim().replace(/\s+/g, '+');
+      elements.fontLink.href = `https://fonts.googleapis.com/css2?family=${f}&display=swap`;
+    }
+
+    function applyMetalPreset(metal) {
+      switch(metal) {
+        case 'gold':
+          elements.metalColor.value = '#d4af37';
+          elements.digitColor.value = '#f5e6c8';
+          elements.trackColor.value = '#2a2515';
+          elements.previewRingFg.style.stroke = 'url(#goldGradient)';
+          break;
+        case 'silver':
+          elements.metalColor.value = '#c0c0c0';
+          elements.digitColor.value = '#f0f0f0';
+          elements.trackColor.value = '#1a1a1a';
+          elements.previewRingFg.style.stroke = 'url(#silverGradient)';
+          break;
+        case 'custom':
+          // Оставляем текущие значения
+          break;
+      }
+    }
+
+    function applyPreviewStyles() {
+      const bgUrl = elements.bgUrl.value.trim();
+      const totalSec = parseInt(elements.totalSeconds.value) || 60;
+      const fontName = elements.fontName.value.trim() || 'Cinzel';
+      const fontSize = parseFloat(elements.fontSize.value) || 2.5;
+      const offsetX = parseInt(elements.offsetX.value) || 0;
+      const offsetY = parseInt(elements.offsetY.value) || 0;
+      const ringEnabled = elements.ringEnabled.checked;
+      const ringWidth = parseFloat(elements.ringWidth.value) || 6;
+      const metalColor = elements.metalColor.value;
+      const trackColor = elements.trackColor.value;
+      const digitColor = elements.digitColor.value;
+      const glowEnabled = elements.glowEnabled.checked;
+
+      // Обновляем значения
+      elements.offsetXValue.textContent = `${offsetX}px`;
+      elements.offsetYValue.textContent = `${offsetY}px`;
+      elements.ringWidthValue.textContent = ringWidth;
+
+      previewTotalSeconds = totalSec;
+      
+      // Фон
+      elements.previewOuter.style.backgroundImage = bgUrl ? `url("${bgUrl}")` : 'none';
+      
+      // Позиция
+      elements.previewCore.style.left = `calc(50% + ${offsetX}px)`;
+      elements.previewCore.style.top = `calc(50% + ${offsetY}px)`;
+      
+      // Видимость кольца
+      elements.previewRingWrap.style.display = ringEnabled ? 'flex' : 'none';
+      
+      // Шрифт
+      elements.previewTime.style.fontFamily = `'${fontName}', serif`;
+      elements.previewTime.style.fontSize = `${fontSize}em`;
+      elements.previewTime.style.color = digitColor;
+      
+      // Свечение
+      if (glowEnabled) {
+        elements.previewTime.style.textShadow = `0 0 15px ${metalColor}80`;
+        elements.previewRingFg.style.filter = `drop-shadow(0 0 8px ${metalColor}80)`;
+      } else {
+        elements.previewTime.style.textShadow = 'none';
+        elements.previewRingFg.style.filter = 'none';
+      }
+      
+      // Кольцо
+      elements.previewRingBg.style.stroke = trackColor;
+      elements.previewRingBg.style.strokeWidth = ringWidth;
+      elements.previewRingFg.style.strokeWidth = ringWidth;
+      elements.previewRingFg.style.strokeDasharray = previewCircumference;
+      
+      updateFontLink(fontName);
+    }
+
+    function updatePreviewRingProgress() {
+      const pct = previewRemaining / previewTotalSeconds;
+      const offset = previewCircumference * (1 - pct);
+      elements.previewRingFg.style.strokeDashoffset = offset;
+      elements.previewTime.textContent = formatTime(previewRemaining);
+    }
+
+    function startPreviewTimer() {
+      if (previewTimerId) clearInterval(previewTimerId);
+      previewRemaining = previewTotalSeconds;
+      updatePreviewRingProgress();
+      previewTimerId = setInterval(() => {
+        if (previewRemaining <= 0) {
+          previewRemaining = 0;
+          updatePreviewRingProgress();
+          clearInterval(previewTimerId);
+          previewTimerId = null;
+          return;
+        }
+        previewRemaining--;
+        updatePreviewRingProgress();
+      }, 1000);
+    }
+
+    function generateCode() {
+      const bgUrl = elements.bgUrl.value.trim();
+      const totalSec = parseInt(elements.totalSeconds.value) || 60;
+      const fontName = elements.fontName.value.trim() || 'Cinzel';
+      const fontParam = fontName.replace(/\s+/g, '+');
+      const fontSize = parseFloat(elements.fontSize.value) || 2.5;
+      const offsetX = parseInt(elements.offsetX.value) || 0;
+      const offsetY = parseInt(elements.offsetY.value) || 0;
+      const ringEnabled = elements.ringEnabled.checked;
+      const ringWidth = parseFloat(elements.ringWidth.value) || 6;
+      const metalColor = elements.metalColor.value;
+      const trackColor = elements.trackColor.value;
+      const digitColor = elements.digitColor.value;
+      const glowEnabled = elements.glowEnabled.checked;
+
+      const glowTextShadow = glowEnabled 
+        ? `text-shadow: 0 0 15px ${metalColor}80;` 
+        : `text-shadow: none;`;
+      const glowFilter = glowEnabled 
+        ? `filter: drop-shadow(0 0 8px ${metalColor}80);` 
+        : `filter: none;`;
+      const ringVisibility = ringEnabled ? '' : '.timer-ring-wrap { display: none !important; }';
+      
+      const isGold = metalColor.toLowerCase().includes('d4af') || 
+                    metalColor.toLowerCase().includes('gold') ||
+                    parseInt(metalColor.substring(1, 3), 16) > 150;
+
+      const gradientDefs = isGold 
+        ? `<linearGradient id="metalGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${metalColor}" />
+            <stop offset="50%" stop-color="${metalColor}ff" />
+            <stop offset="100%" stop-color="${metalColor}" />
+           </linearGradient>`
+        : `<linearGradient id="metalGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="${metalColor}" />
+            <stop offset="50%" stop-color="#ffffff" />
+            <stop offset="100%" stop-color="${metalColor}" />
+           </linearGradient>`;
+
+      const code = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Luxe Timer</title>
+  <link href="https://fonts.googleapis.com/css2?family=${fontParam}&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent !important;
+      overflow: hidden;
+    }
+    
+    .luxe-timer-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    
+    .timer-outer {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      ${bgUrl ? `background: url("${bgUrl}") center / contain no-repeat;` : ''}
+    }
+    
+    .timer-core {
+      position: absolute;
+      left: calc(50% + ${offsetX}px);
+      top: calc(50% + ${offsetY}px);
+      transform: translate(-50%, -50%);
+      width: 70%;
+      max-width: 400px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .timer-ring-wrap {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .timer-ring-wrap svg {
+      width: 100%;
+      height: 100%;
+    }
+    
+    .timer-ring-bg {
+      fill: none;
+      stroke: ${trackColor};
+      stroke-width: ${ringWidth};
+      opacity: 0.9;
+    }
+    
+    .timer-ring-fg {
+      fill: none;
+      stroke: url(#metalGradient);
+      stroke-width: ${ringWidth};
+      stroke-linecap: round;
+      transform: rotate(-90deg);
+      transform-origin: center;
+      ${glowFilter}
+    }
+    
+    #time-display {
+      position: relative;
+      font-family: '${fontName}', serif;
+      font-size: ${fontSize}em;
+      color: ${digitColor};
+      ${glowTextShadow}
+      font-weight: 700;
+      z-index: 2;
+      text-align: center;
+    }
+    
+    ${ringVisibility}
+    
+    /* Адаптивность */
+    @media (max-width: 600px) {
+      .timer-core {
+        width: 80%;
+      }
+      #time-display {
+        font-size: ${fontSize * 0.8}em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="luxe-timer-container">
+    <div class="timer-outer">
+      <div class="timer-core">
+        <div class="timer-ring-wrap">
+          <svg viewBox="0 0 100 100">
+            <defs>
+              ${gradientDefs}
+            </defs>
+            <circle class="timer-ring-bg" cx="50" cy="50" r="40"></circle>
+            <circle class="timer-ring-fg" id="timer-ring" cx="50" cy="50" r="40"></circle>
+          </svg>
+        </div>
+        <div id="time-display">${formatTime(totalSec)}</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Настройки таймера
+    const totalSeconds = ${totalSec};
+    let remainingSeconds = totalSeconds;
+    let timerInterval = null;
+    
+    // Элементы
+    const timeDisplay = document.getElementById('time-display');
+    const ring = document.getElementById('timer-ring');
+    
+    // Настройки кольца
+    const radius = 40;
+    const circumference = 2 * Math.PI * radius;
+    
+    if (ring) {
+      ring.style.strokeDasharray = circumference;
+      ring.style.strokeDashoffset = circumference;
+    }
+    
+    // Форматирование времени
+    function formatTime(seconds) {
+      const minutes = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return minutes + ':' + (secs < 10 ? '0' : '') + secs;
+    }
+    
+    // Обновление отображения
+    function updateDisplay() {
+      timeDisplay.textContent = formatTime(remainingSeconds);
+      
+      if (ring) {
+        const progress = remainingSeconds / totalSeconds;
+        const offset = circumference * (1 - progress);
+        ring.style.strokeDashoffset = offset;
+      }
+    }
+    
+    // Запуск таймера
+    function startTimer() {
+      clearInterval(timerInterval);
+      
+      timerInterval = setInterval(function() {
+        if (remainingSeconds <= 0) {
+          remainingSeconds = 0;
+          updateDisplay();
+          clearInterval(timerInterval);
+          return;
+        }
+        
+        remainingSeconds--;
+        updateDisplay();
+      }, 1000);
+    }
+    
+    // Инициализация
+    updateDisplay();
+    startTimer();
+    
+    // Адаптация к размеру окна
+    function handleResize() {
+      const container = document.querySelector('.luxe-timer-container');
+      const core = document.querySelector('.timer-core');
+      
+      if (container && core) {
+        const containerWidth = container.offsetWidth;
+        const containerHeight = container.offsetHeight;
+        
+        // Подстраиваем размер под контейнер
+        const size = Math.min(containerWidth, containerHeight) * 0.7;
+        core.style.width = size + 'px';
+      }
+    }
+    
+    window.addEventListener('resize', handleResize);
+    handleResize();
+  <\/script>
+</body>
+</html>`;
+
+      elements.output.value = code;
+    }
+
+    // ===== ИНИЦИАЛИЗАЦИЯ =====
+    function init() {
+      // Обработчики ввода
+      const inputs = [
+        'bgUrl', 'totalSeconds', 'fontName', 'fontSize',
+        'offsetX', 'offsetY', 'ringEnabled', 'ringWidth',
+        'metalColor', 'trackColor', 'digitColor', 'glowEnabled'
+      ];
+      
+      inputs.forEach(id => {
+        elements[id].addEventListener('input', () => {
+          applyPreviewStyles();
+          startPreviewTimer();
+          generateCode();
+        });
+      });
+
+      // Обработчики диапазонов
+      elements.offsetX.addEventListener('input', e => {
+        elements.offsetXValue.textContent = `${e.target.value}px`;
+      });
+      elements.offsetY.addEventListener('input', e => {
+        elements.offsetYValue.textContent = `${e.target.value}px`;
+      });
+      elements.ringWidth.addEventListener('input', e => {
+        elements.ringWidthValue.textContent = e.target.value;
+      });
+
+      // Обработчики вкладок металлов
+      elements.metalTabs.forEach(tab => {
+        tab.addEventListener('click', e => {
+          const metal = e.target.dataset.metal;
+          elements.metalTabs.forEach(t => t.classList.remove('active'));
+          e.target.classList.add('active');
+          applyMetalPreset(metal);
+          applyPreviewStyles();
+          startPreviewTimer();
+          generateCode();
+        });
+      });
+
+      // Кнопка генерации
+      elements.generateBtn.addEventListener('click', generateCode);
+
+      // Старт
+      applyPreviewStyles();
+      startPreviewTimer();
+      generateCode();
+    }
+
+    // Запуск
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
